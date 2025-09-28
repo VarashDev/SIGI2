@@ -1,16 +1,40 @@
 ---
+//@ts-nocheck
+import Layout from '../layouts/BaseLayout.astro';
+import AddRecordForm from "../components/AddRecordForm.astro";
+import TodaysRecords from "../components/TodaysRecords.astro";
+import RecordsFallback from "../components/RecordsFallback.astro";
+import { SignedIn, SignedOut, UserButton, SignInButton } from '@clerk/astro/components';
 
+import { db, Record, desc, sql, like } from 'astro:db';
+import { eq, and } from 'drizzle-orm';
+
+const uaDate = new Date().toLocaleDateString("uk-UA", {
+  timeZone: "Europe/Kyiv",
+  dateStyle: "long",
+});
+
+const { userId } = Astro.locals.auth()
+
+if (Astro.request.method === 'POST') {
+  const formData = await Astro.request.formData();
+  const reason = formData.get('reason');
+  const recorded = new Date();
+  if (typeof reason === 'string') {
+    // Insert form data into the Comment table
+    await db.insert(Record).values({ reason, recorded, userId });
+  }
+}
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout>
+   <SignedIn>
+  	<AddRecordForm />
+	<TodaysRecords server:defer>
+		<RecordsFallback slot="fallback" />
+	</TodaysRecords>
+   </SignedIn>
+   <SignedOut>
+       You should be logged in.
+   </SignedOut>
+</Layout>
